@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "flow-config.schema.json",
+  "title": "flow-config",
+  "description": "Jedyne źródło wiedzy skilli flow-open/flow-close o projekcie. Skille nie zgadują niczego po obecności katalogów — config deklaruje.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "variant", "repoRoot", "repos", "docs", "tracking", "naming", "git"],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Wersja schematu. Zmiana = migracja configów, nie cicha zmiana znaczenia pól."
+    },
+    "variant": {
+      "enum": ["lite", "full"],
+      "description": "lite = handoff+retro+preflight+memory. full = dodatkowo spec 14 sekcji, plan-health, phase-finale (niezaimplementowane w tej generacji skilli)."
+    },
+    "repoRoot": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Katalog, względem którego liczone są wszystkie inne ścieżki. Absolutny lub '.'. NIGDY nie wyliczany z `git rev-parse --show-toplevel` — root wielorepowego workspace'u nie musi być repozytorium git."
+    },
+    "repos": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Repozytoria objęte flow. Jeden wpis = jedno repo git. Wiele wpisów dla workspace'u z osobnymi repo.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "path"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "description": "Etykieta w raportach HEAD drift." },
+          "path": { "type": "string", "minLength": 1, "description": "Ścieżka względna do repoRoot ('.' = repoRoot)." },
+          "remote": {
+            "type": ["string", "null"],
+            "description": "owner/repo dla `gh -R`. null = brak remote'u lub niepotrzebny."
+          },
+          "primary": { "type": "boolean", "description": "Repo, którego branch proponuje flow-open. Dokładnie jedno repo musi mieć true." },
+          "protectedBranches": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Nadpisuje git.protectedBranches DLA TEGO repo. Pusta tablica = repo bez chronionych branchy, gdzie `main` jest normalnym branchem roboczym (typowo osobne repo dokumentacji bez PR-flow). Bez tego pola globalna lista blokowałaby każdą sesję w takim repo — awaria, którą poprzednia generacja tego systemu obeszła warunkiem zaszytym w skillu."
+          }
+        }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "description": "Trzy realne układy dokumentacji, nie boolean.",
+      "properties": {
+        "mode": {
+          "enum": ["in-repo", "separate-repo", "none"],
+          "description": "in-repo = docs/ w repo z kodem. separate-repo = docs/ jest osobnym repo git. none = projekt nie ma docs/, flow prowadzi tylko plan+handoffy w miejscu z tracking.plansDir."
+        },
+        "path": {
+          "type": ["string", "null"],
+          "description": "Ścieżka do docs/ względem repoRoot. Wymagana dla in-repo i separate-repo, ignorowana (null) dla none."
+        },
+        "remote": {
+          "type": ["string", "null"],
+          "description": "owner/repo dla docs.mode == separate-repo. Dla in-repo/none = null."
+        }
+      }
+    },
+    "tracking": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system"],
+      "description": "Projekt DEKLARUJE system śledzenia. Skill nie wnioskuje z obecności katalogu — część projektów ma i .tracker/, i docs/plans/.",
+      "properties": {
+        "system": {
+          "enum": ["plans", "tracker"],
+          "description": "plans = docs/plans/active/<slug>/. tracker = .tracker/tasks.json (flow działa, ale plan.md checkboxy są pomijane)."
+        },
+        "plansDir": {
+          "type": ["string", "null"],
+          "description": "Katalog aktywnych planów względem repoRoot. Wymagany dla system == plans."
+        },
+        "trackerDir": {
+          "type": ["string", "null"],
+          "description": "Katalog .tracker względem repoRoot. Wymagany dla system == tracker."
+        }
+      }
+    },
+    "naming": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handoff", "retro"],
+      "description": "Wzorce nazw. Placeholdery: {date} (YYYY-MM-DD), {slug}, {n} (numer sesji), {phase} (opcjonalny numer fazy).",
+      "properties": {
+        "handoff": { "type": "string", "minLength": 1 },
+        "retro": { "type": "string", "minLength": 1 }
+      }
+    },
+    "preflight": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Gate STANU repo, nie jakości kodu. Domyślnie blokuje tylko brudne drzewo (śledzone pliki) na chronionym branchu — to sprawdzenie jest wbudowane, nie z checks[]. Brak handoffa zatrzymuje /flow-open, nie preflight.",
+      "properties": {
+        "checks": {
+          "type": "array",
+          "description": "Dowolna liczba sprawdzeń. Każde ma cmd ALBO url, nigdy oba.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "blocking"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "cmd": { "type": "string", "description": "Komenda shell. Sukces = exit 0." },
+              "url": { "type": "string", "description": "URL do smoke testu przez curl." },
+              "expect": { "type": "integer", "description": "Oczekiwany kod HTTP dla url. Domyślnie 200." },
+              "cwd": { "type": "string", "description": "Katalog wykonania cmd względem repoRoot. Domyślnie repoRoot." },
+              "timeout": { "type": "integer", "minimum": 1, "description": "Limit sekund. Domyślnie 60 dla cmd, 10 dla url." },
+              "blocking": { "type": "boolean", "description": "true = niepowodzenie zatrzymuje otwarcie sesji." }
+            }
+          }
+        }
+      }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branchPrefix", "protectedBranches", "requirePR"],
+      "properties": {
+        "branchPrefix": { "type": "string", "description": "Prefiks proponowanych branchy, np. 'feature/'." },
+        "protectedBranches": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Branche, na których flow-close nigdy nie commituje automatycznie."
+        },
+        "requirePR": { "type": "boolean", "description": "true = zmiany idą przez PR; wyklucza autoCommitDocs." }
+      }
+    },
+    "memoryDir": {
+      "type": ["string", "null"],
+      "description": "Katalog pamięci projektu. null = flow pomija krok memory snapshot."
+    },
+    "memoryHealthScript": {
+      "type": ["string", "null"],
+      "description": "Opcjonalny skrypt health-check pamięci. Uruchamiany tylko gdy istnieje i jest wykonywalny; nigdy nie blokuje."
+    },
+    "autoCommitDocs": {
+      "type": "boolean",
+      "default": false,
+      "description": "REGUŁA SPÓJNOŚCI: true dozwolone WYŁĄCZNIE gdy docs.mode == 'separate-repo' ORAZ git.requirePR == false. Walidowane przez flow-config.sh przy każdym starcie, nie tylko przy instalacji."
+    }
+  }
+}
