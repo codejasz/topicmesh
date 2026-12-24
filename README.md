@@ -5,7 +5,7 @@ Semantic index for a website, its competitors and its Search Console queries —
 - **Which of my pages already covers this topic?**
 - **Which pages compete for the same queries?** (keyword cannibalization)
 - **Where should I add internal links?**
-- **What should a new article cover?** (content briefs grounded in retrieved sources, with citations checked in code)
+- **What should a new article cover?** (content briefs grounded in retrieved sources; citation ids validated in code, citation support measured)
 
 Built with Polish in mind, where seven grammatical cases make exact-match comparison unreliable.
 

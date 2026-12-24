@@ -10,8 +10,8 @@ Semantic SEO service: hybrid retrieval over site content, competitor pages and S
 
 ## This is a public repository
 
-- Never commit client data, private Search Console exports, private URLs, local machine paths or secrets.
-- Fixtures and golden sets use only the owner's own site and public pages; record provenance per row.
+- Never commit non-public client data, Search Console metrics or raw exports, private URLs, local machine paths or secrets.
+- Fixture corpus: the operator's own sites only (owned, or published with the site owner's written consent recorded outside the repo). Competitor pages are referenced by URL and fetched at eval time, never committed. Record provenance per row.
 - `.env` and local data directories stay ignored.
 
 ## Stack and conventions
