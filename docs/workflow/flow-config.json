@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "variant": "lite",
+  "repoRoot": ".",
+  "repos": [
+    { "name": "topicmesh", "path": ".", "remote": "codejasz/topicmesh", "primary": true }
+  ],
+  "docs": { "mode": "in-repo", "path": "docs", "remote": null },
+  "tracking": { "system": "plans", "plansDir": "docs/plans/active" },
+  "naming": {
+    "handoff": "{date}-{slug}-s{n}-handoff.md",
+    "retro": "{date}-{slug}-s{n}-retro.md"
+  },
+  "preflight": {
+    "checks": []
+  },
+  "git": {
+    "branchPrefix": "feature/",
+    "protectedBranches": ["main"],
+    "requirePR": true
+  },
+  "memoryDir": null,
+  "memoryHealthScript": null,
+  "autoCommitDocs": false
+}

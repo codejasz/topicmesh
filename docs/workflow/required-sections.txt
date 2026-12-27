@@ -1,0 +1,26 @@
+# Jedyne źródło listy wymaganych sekcji handoffa (wariant Lite).
+#
+# Format: jedna sekcja na linię, wyrażenie regularne ERE dopasowywane
+# przez `grep -qE` do treści pliku handoffa. Linie zaczynające się od `#`
+# i linie puste są ignorowane.
+#
+# Czytają ten plik: flow-open (walidacja przy otwarciu), flow-close
+# (walidacja przed commitem), install-session-flow (generowanie sekcji §2
+# w flow-protocol.md). NIE duplikować tej listy w żadnym innym pliku —
+# rozjazd między walidatorem a kontraktem jest dokładnie tym błędem,
+# który ten plik eliminuje.
+#
+# Kolejność linii = kolejność sekcji w handoffie.
+
+^# Handoff prompt
+^> \*\*Master plan:\*\*
+^## Done
+^## Open / deferred
+^## State snapshot
+^## Memory updates
+^## Pre-flight
+^## Pre-resolved decisions
+^## Next session
+^## Pre-tasks from
+^## Gotchas
+^## Scope guard
