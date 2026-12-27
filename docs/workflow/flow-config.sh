@@ -23,6 +23,12 @@ warn() { printf 'flow-config: %s\n' "$*" >&2; }
 
 command -v jq >/dev/null 2>&1 || die "brak 'jq' — zainstaluj (apt install jq / brew install jq). Skille flow-* nie parsują JSON-a bez jq."
 
+# Natywny jq na Windowsie kończy linie CRLF. `\r` doklejony do ostatniej kolumny
+# TSV (chronione branche) sprawia, że porównanie z nazwą brancha nigdy nie trafia
+# — ochrona przestaje działać bez żadnego błędu. Czyścimy u producenta;
+# `pipefail` zachowuje kod wyjścia jq.
+jq() { command jq "$@" | tr -d '\r'; }
+
 # --- lokalizacja configu -----------------------------------------------------
 
 find_config() {
@@ -138,7 +144,13 @@ validate() {
         then err("autoCommitDocs: true jest dozwolone WYŁĄCZNIE gdy docs.mode == \"separate-repo\" ORAZ git.requirePR == false (jest: docs.mode=\"\(.docs.mode)\", requirePR=\(.git.requirePR)). Auto-commit do repo z kodem obchodziłby review.")
         else empty end)
     ] | .[]
-  ' "$cfg")"
+  ' "$cfg")" || {
+    # Błąd jq w trakcie walidacji (np. pole złego typu: "docs": "x") dawał pustą
+    # listę błędów, czyli config „poprawny”. `validate` działa w kontekście `if`,
+    # gdzie `set -e` nie obowiązuje — stąd jawne sprawdzenie. Fail closed.
+    printf 'flow-config: walidacja przerwana — jq zakończył się błędem (pole złego typu?) — %s\n' "$cfg" >&2
+    return 1
+  }
 
   if [ -n "$errors" ]; then
     printf 'flow-config: config nieprawidłowy — %s\n' "$cfg" >&2

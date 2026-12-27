@@ -20,6 +20,9 @@
 #   - NIGDY nie usuwa brancha aktualnie wypisanego (HEAD)
 #   - używa `git branch -d` (odmawia przy niezmergowanym), nigdy `-D`
 #   - branch bez remote-tracking traktuje jako niepewny i pomija w --apply
+#   - remote: tylko po udanym `fetch`, „zmergowany” liczony względem
+#     `origin/<baza>`, usuwanie z `--force-with-lease` na sprawdzony SHA
+#     (branch, który dostał nowe commity po fetchu, nie zostanie skasowany)
 #
 # Exit 0 zawsze, gdy nic nie wybuchło — to raport, nie gate.
 
@@ -74,11 +77,18 @@ total_deleted=0
 blue "=== Cleanup branchy ==="
 [ "$APPLY" -eq 1 ] || yellow "  tryb raportu — nic nie zostanie usunięte (użyj --apply, żeby usunąć)"
 
+REPOS_TSV="$("$HELPER" repos ${CONFIG:+"$CONFIG"})" || { red "branch-cleanup: flow-config.sh repos zakończył się błędem"; exit 1; }
+[ -n "$REPOS_TSV" ] || { red "branch-cleanup: flow-config.sh repos nie zwrócił żadnego repo"; exit 1; }
+
 while IFS=$'\t' read -r name path remote _primary protected; do
   [ -n "$name" ] || continue
+  protected="${protected%$'\r'}"
   [ -e "$path/.git" ] || { red "  ✗ $name: $path nie jest repozytorium git"; continue; }
 
-  git -C "$path" fetch origin --quiet --prune 2>/dev/null || true
+  # Nieudany fetch = nieaktualne refs/remotes/*. Lokalne `branch -d` jest nadal
+  # bezpieczne (git sam odmówi przy niezmergowanym), usuwanie na remote — nie.
+  fetch_ok=1
+  git -C "$path" fetch origin --quiet --prune 2>/dev/null || fetch_ok=0
 
   current="$(git -C "$path" branch --show-current 2>/dev/null || echo '')"
   base="$(base_branch "$protected")"
@@ -111,6 +121,10 @@ while IFS=$'\t' read -r name path remote _primary protected; do
     fi
 
     if [ "$APPLY" -eq 1 ]; then
+      if ! git -C "$path" rev-parse --abbrev-ref --verify --quiet "$b@{upstream}" >/dev/null 2>&1; then
+        yellow "    ⚠ $b — brak remote-tracking, pomijam (usuń ręcznie, jeśli na pewno zbędny)"
+        continue
+      fi
       # `-d`, nie `-D`: jeśli git uzna branch za niezmergowany, ma odmówić.
       if out="$(git -C "$path" branch -d "$b" 2>&1)"; then
         green "    ✓ usunięty lokalnie: $b"
@@ -126,6 +140,9 @@ while IFS=$'\t' read -r name path remote _primary protected; do
   # --- remote zmergowane -----------------------------------------------------
   [ "$DO_REMOTE" -eq 1 ] || continue
   [ "$remote" != '-' ] || { yellow "    ⚠ brak remote'u w configu — pomijam część remote"; continue; }
+  [ "$fetch_ok" -eq 1 ] || { yellow "    ⚠ fetch nieudany — pomijam część remote (stan origin/* nieaktualny)"; continue; }
+  git -C "$path" show-ref --verify --quiet "refs/remotes/origin/$base" \
+    || { yellow "    ⚠ brak origin/$base — pomijam część remote"; continue; }
 
   while IFS= read -r rb; do
     rb="${rb#origin/}"
@@ -135,7 +152,10 @@ while IFS=$'\t' read -r name path remote _primary protected; do
     is_protected "$rb" "$protected" && continue
 
     if [ "$APPLY" -eq 1 ]; then
-      if out="$(git -C "$path" push origin --delete "$rb" 2>&1)"; then
+      # Lease na SHA sprawdzony przy `--merged`: jeśli ktoś dopchnął commit po
+      # fetchu, push odmówi zamiast skasować niezmergowaną pracę.
+      sha="$(git -C "$path" rev-parse --verify --quiet "refs/remotes/origin/$rb")" || continue
+      if out="$(git -C "$path" push --force-with-lease="refs/heads/$rb:$sha" origin ":refs/heads/$rb" 2>&1)"; then
         green "    ✓ usunięty na remote: origin/$rb"
       else
         red "    ✗ nie usunięto origin/$rb: $(printf '%s' "$out" | tail -1)"
@@ -143,9 +163,9 @@ while IFS=$'\t' read -r name path remote _primary protected; do
     else
       green "    → do usunięcia na remote: origin/$rb"
     fi
-  done < <(git -C "$path" branch -r --merged "$base_ref" --format='%(refname:short)' 2>/dev/null | grep '^origin/' || true)
+  done < <(git -C "$path" branch -r --merged "origin/$base" --format='%(refname:short)' 2>/dev/null | grep '^origin/' || true)
 
-done < <("$HELPER" repos ${CONFIG:+"$CONFIG"})
+done <<< "$REPOS_TSV"
 
 echo
 if [ "$total_candidates" -eq 0 ]; then

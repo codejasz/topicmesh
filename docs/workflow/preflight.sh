@@ -59,8 +59,13 @@ is_protected() {
 # --- stan repozytoriów -------------------------------------------------------
 
 blue "=== Stan repozytoriów ==="
+# Lista repo pobrana PRZED pętlą: błąd helpera albo pusty wynik w `< <(...)`
+# dawał zero iteracji, czyli „Preflight OK” bez sprawdzenia czegokolwiek.
+REPOS_TSV="$("$HELPER" repos ${CONFIG:+"$CONFIG"})" || { red "  ✗ flow-config.sh repos zakończył się błędem"; exit 1; }
+[ -n "$REPOS_TSV" ] || { red "  ✗ flow-config.sh repos nie zwrócił żadnego repo"; exit 1; }
 while IFS=$'\t' read -r name path remote primary protected; do
   [ -n "$name" ] || continue
+  protected="${protected%$'\r'}"
 
   if [ ! -e "$path/.git" ]; then
     red "  ✗ $name: $path nie jest repozytorium git"
@@ -113,7 +118,7 @@ while IFS=$'\t' read -r name path remote primary protected; do
     yellow "    ⚠ $behind commit(ów) za $upstream — rozważ pull"
     warnings=$((warnings + 1))
   fi
-done < <("$HELPER" repos ${CONFIG:+"$CONFIG"})
+done <<< "$REPOS_TSV"
 
 # --- checks[] z configu ------------------------------------------------------
 
