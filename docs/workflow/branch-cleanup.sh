@@ -94,21 +94,24 @@ while IFS=$'\t' read -r name path remote _primary protected; do
   base="$(base_branch "$protected")"
 
   # Baza musi istnieć lokalnie albo na remote — inaczej „zmergowany" nie ma sensu.
+  # Zawsze PEŁNE nazwy refów: krótkie `origin/main` przegrywa z lokalnym branchem
+  # albo tagiem `origin/main` (refs/heads i refs/tags mają pierwszeństwo przed
+  # refs/remotes), a od tej bazy zależy, co zostanie usunięte.
   base_ref=""
   if git -C "$path" show-ref --verify --quiet "refs/heads/$base"; then
-    base_ref="$base"
+    base_ref="refs/heads/$base"
   elif git -C "$path" show-ref --verify --quiet "refs/remotes/origin/$base"; then
-    base_ref="origin/$base"
+    base_ref="refs/remotes/origin/$base"
   else
     yellow "  ⚠ $name: brak brancha bazowego '$base' — pomijam"
     continue
   fi
 
-  printf '  %s (baza: %s, HEAD: %s)\n' "$name" "$base_ref" "${current:-detached}"
+  printf '  %s (baza: %s, HEAD: %s)\n' "$name" "${base_ref#refs/}" "${current:-detached}"
 
   # --- lokalne zmergowane ----------------------------------------------------
   while IFS= read -r b; do
-    b="${b#"${b%%[![:space:]]*}"}"
+    b="${b#refs/heads/}"
     [ -n "$b" ] || continue
     [ "$b" = "$base" ] && continue
     is_protected "$b" "$protected" && continue
@@ -135,7 +138,7 @@ while IFS=$'\t' read -r name path remote _primary protected; do
     else
       green "    → do usunięcia lokalnie: $b"
     fi
-  done < <(git -C "$path" branch --merged "$base_ref" --format='%(refname:short)' 2>/dev/null)
+  done < <(git -C "$path" branch --merged "$base_ref" --format='%(refname)' 2>/dev/null)
 
   # --- remote zmergowane -----------------------------------------------------
   [ "$DO_REMOTE" -eq 1 ] || continue
@@ -144,17 +147,22 @@ while IFS=$'\t' read -r name path remote _primary protected; do
   git -C "$path" show-ref --verify --quiet "refs/remotes/origin/$base" \
     || { yellow "    ⚠ brak origin/$base — pomijam część remote"; continue; }
 
-  while IFS= read -r rb; do
-    rb="${rb#origin/}"
+  remote_base="refs/remotes/origin/$base"
+  while read -r sha ref; do
+    case "$ref" in refs/remotes/origin/*) ;; *) continue ;; esac
+    rb="${ref#refs/remotes/origin/}"
     [ -n "$rb" ] || continue
     [ "$rb" = "$base" ] && continue
     [ "$rb" = "HEAD" ] && continue
     is_protected "$rb" "$protected" && continue
 
     if [ "$APPLY" -eq 1 ]; then
-      # Lease na SHA sprawdzony przy `--merged`: jeśli ktoś dopchnął commit po
-      # fetchu, push odmówi zamiast skasować niezmergowaną pracę.
-      sha="$(git -C "$path" rev-parse --verify --quiet "refs/remotes/origin/$rb")" || continue
+      # SHA pochodzi z TEGO SAMEGO wywołania `--merged` (bez osobnego rev-parse,
+      # który mógłby zobaczyć ref po równoległym fetchu) i jest sprawdzany
+      # ponownie tuż przed pushem. Lease na ten SHA: jeśli ktoś dopchnął commit,
+      # push odmówi zamiast skasować niezmergowaną pracę.
+      git -C "$path" merge-base --is-ancestor "$sha" "$remote_base" 2>/dev/null \
+        || { yellow "    ⚠ origin/$rb — nie jest już zmergowany z origin/$base, pomijam"; continue; }
       if out="$(git -C "$path" push --force-with-lease="refs/heads/$rb:$sha" origin ":refs/heads/$rb" 2>&1)"; then
         green "    ✓ usunięty na remote: origin/$rb"
       else
@@ -163,7 +171,7 @@ while IFS=$'\t' read -r name path remote _primary protected; do
     else
       green "    → do usunięcia na remote: origin/$rb"
     fi
-  done < <(git -C "$path" branch -r --merged "origin/$base" --format='%(refname:short)' 2>/dev/null | grep '^origin/' || true)
+  done < <(git -C "$path" branch -r --merged "$remote_base" --format='%(objectname) %(refname)' 2>/dev/null)
 
 done <<< "$REPOS_TSV"
 
