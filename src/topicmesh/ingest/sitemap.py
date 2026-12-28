@@ -10,6 +10,13 @@ from topicmesh.ingest.fetch import MAX_BODY_BYTES, Fetcher, IngestError
 MAX_SITEMAPS = 100
 
 
+class _NoDoctypeBuilder(ElementTree.TreeBuilder):
+    """Sitemaps need no DTD, and entity declarations in one can expand without a useful bound."""
+
+    def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
+        raise IngestError("the sitemap declares a DTD")
+
+
 async def discover_urls(fetcher: Fetcher) -> list[str]:
     """Return the page URLs of the site, in sitemap order and without duplicates."""
     listed = await fetcher.load_robots()
@@ -41,7 +48,9 @@ def _parse(body: bytes, url: str) -> tuple[str, list[str]]:
     try:
         if body.startswith(b"\x1f\x8b"):
             body = gzip.GzipFile(fileobj=io.BytesIO(body)).read(MAX_BODY_BYTES)
-        root = ElementTree.fromstring(body)
+        root = ElementTree.fromstring(
+            body, parser=ElementTree.XMLParser(target=_NoDoctypeBuilder())
+        )
     except (ElementTree.ParseError, OSError, EOFError, zlib.error) as error:
         raise IngestError(f"sitemap {url} is not valid XML") from error
     # Direct children only: image and video extensions nest their own <loc>.
