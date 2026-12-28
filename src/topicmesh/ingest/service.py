@@ -1,7 +1,7 @@
 import asyncio
 import hashlib
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
@@ -78,6 +78,17 @@ async def ingest_site(
     async with fetcher:
         crawl = await _crawl(fetcher)
     return await _store(session, site, crawl, settings)
+
+
+async def store_extracted(
+    session: AsyncSession, site: Site, pages: Mapping[str, ExtractedPage], settings: Settings
+) -> IngestResult:
+    """Store pages extracted earlier, e.g. a frozen corpus, as if a crawl had just read them."""
+    crawled = [
+        _Page(url, Fetched(url=url, status=200, headers=httpx.Headers(), body=b""), content)
+        for url, content in pages.items()
+    ]
+    return await _store(session, site, _Crawl(crawled, set(), set()), settings)
 
 
 async def _crawl(fetcher: Fetcher) -> _Crawl:

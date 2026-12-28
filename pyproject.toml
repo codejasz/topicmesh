@@ -37,7 +37,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "migrations"]
+files = ["src", "tests", "migrations", "evals"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

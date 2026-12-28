@@ -1,0 +1,41 @@
+name: Evals
+
+# No secrets are passed to this workflow: the gate must never call a paid API.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: pgvector/pgvector:1.0.0-pg19
+        env:
+          POSTGRES_USER: topicmesh
+          POSTGRES_PASSWORD: topicmesh
+          POSTGRES_DB: topicmesh
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U topicmesh"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+      - run: uv sync --frozen
+      # Synthetic corpus until the golden sets exist (T3, part B); then drop both options.
+      - run: >-
+          uv run python -m evals.run --suite retrieval
+          --dataset tests/evals/fixtures/retrieval
+          --baseline tests/evals/fixtures/baseline.json
