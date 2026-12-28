@@ -123,7 +123,7 @@ The extraction-library ADR (T2) has no path in the spec. It takes the next free 
 
 ## Task 1: Project skeleton and infrastructure
 
-**Status:** TODO · **Estimate:** 5 h · **Depends on:** — · **Branch:** `feature/tm-001-skeleton`
+**Status:** DONE 2026-12-28 (PR #2, commit `e734490`; quality and compose jobs green) · **Estimate:** 5 h · **Depends on:** — · **Branch:** `feature/tm-001-skeleton`
 
 A running API, a real PostgreSQL 19 with pgvector, migrations and CI. Everything later is tested against this database, so the image is checked before any model is written.
 
@@ -145,9 +145,9 @@ The image check in Step 2 was run on `pgvector/pgvector:1.0.0-pg19` in a tempora
 
 **Local workflow:** application code and tests run natively through `uv` for a fast loop, against the database container. The full container stack is what CI checks and what gets deployed.
 
-- [ ] **Step 1 — Tooling.** Confirm that `uv --version` and `docker info` succeed. Pin Python 3.15 in `.python-version`. Create the project with a `src/` layout, runtime dependencies (fastapi, uvicorn, pydantic-settings, sqlalchemy[asyncio] 2.1.x, asyncpg, alembic, pgvector, structlog) and dev dependencies (ruff, mypy, pytest, pytest-asyncio, httpx). Set `strict = true` for mypy and `asyncio_mode = "auto"` for pytest.
+- [x] **Step 1 — Tooling.** (DONE 2026-12-28 — PR #2, commit `e734490`. uv 0.14.0, Python 3.15.3.) Confirm that `uv --version` and `docker info` succeed. Pin Python 3.15 in `.python-version`. Create the project with a `src/` layout, runtime dependencies (fastapi, uvicorn, pydantic-settings, sqlalchemy[asyncio] 2.1.x, asyncpg, alembic, pgvector, structlog) and dev dependencies (ruff, mypy, pytest, pytest-asyncio, httpx). Set `strict = true` for mypy and `asyncio_mode = "auto"` for pytest.
 
-- [ ] **Step 2 — Database image check (STOP gate).**
+- [x] **Step 2 — Database image check (STOP gate).** (DONE 2026-12-28 — PR #2, commit `e734490`. All three listed; PostgreSQL 19.0, `vector` 1.0.0.)
 
   ```yaml
   # docker-compose.yml
@@ -190,7 +190,7 @@ The image check in Step 2 was run on `pgvector/pgvector:1.0.0-pg19` in a tempora
 
   Expected: `polish`, `vector` and `unaccent` are all listed. If one is missing, fix the image before continuing.
 
-- [ ] **Step 3 — Failing tests.**
+- [x] **Step 3 — Failing tests.** (DONE 2026-12-28 — PR #2, commit `e734490`. Tests written first.)
 
   ```python
   # tests/test_database.py
@@ -226,9 +226,9 @@ The image check in Step 2 was run on `pgvector/pgvector:1.0.0-pg19` in a tempora
 
   `tests/conftest.py` reads `TEST_DATABASE_URL` (default: database `topicmesh_test` on port 5433), creates that database if missing, runs `alembic upgrade head` once per test run, and gives each test a `session` that is rolled back. It refuses to run when the database name does not end in `_test`.
 
-- [ ] **Step 4 — Verify failure.** `uv run pytest` → fails on the missing `topicmesh.api.app` and missing migrations.
+- [x] **Step 4 — Verify failure.** (DONE 2026-12-28 — PR #2, commit `e734490`. Failed on the missing `topicmesh.api.app` and the missing Alembic config.) `uv run pytest` → fails on the missing `topicmesh.api.app` and missing migrations.
 
-- [ ] **Step 5 — Implement.**
+- [x] **Step 5 — Implement.** (DONE 2026-12-28 — PR #2, commit `e734490`. Default URLs use `127.0.0.1` instead of `localhost`; `api` got a healthcheck; allowlist `.dockerignore` added.)
 
   ```python
   # src/topicmesh/config.py
@@ -267,11 +267,11 @@ The image check in Step 2 was run on `pgvector/pgvector:1.0.0-pg19` in a tempora
 
   Migration 0001 runs `CREATE EXTENSION IF NOT EXISTS` for `vector` and `unaccent`. `db.py` holds the async engine and session factory, `models.py` the declarative base. Configure structured logging in the app factory. The Dockerfile installs with `uv sync --frozen --no-dev` and runs as a non-root user.
 
-- [ ] **Step 6 — Verify pass.** Run the quality gate, then `docker compose up -d --wait` and `curl -s http://localhost:8000/health` → `{"status":"ok"}`.
+- [x] **Step 6 — Verify pass.** (DONE 2026-12-28 — PR #2, commit `e734490`. 3 tests pass; stack starts with `--wait`, `/health` returns 200; migration ran on an empty database.) Run the quality gate, then `docker compose up -d --wait` and `curl -s http://localhost:8000/health` → `{"status":"ok"}`.
 
-- [ ] **Step 7 — CI.** `ci.yml` runs on push and PR: a Postgres service container from the same image, `uv sync --frozen`, then the four quality-gate commands. A second job builds the image, runs `docker compose up -d --wait` from a clean checkout and requests `/health`. Workflow permissions are `contents: read`.
+- [x] **Step 7 — CI.** (DONE 2026-12-28 — PR #2, commit `e734490`. Both jobs green on PR #2.) `ci.yml` runs on push and PR: a Postgres service container from the same image, `uv sync --frozen`, then the four quality-gate commands. A second job builds the image, runs `docker compose up -d --wait` from a clean checkout and requests `/health`. Workflow permissions are `contents: read`.
 
-- [ ] **Step 8 — Preflight checks.** Add to `docs/workflow/flow-config.json`, all non-blocking:
+- [x] **Step 8 — Preflight checks.** (DONE 2026-12-28 — PR #2, commit `e734490`. Preflight exits 0 with three passing checks.) Add to `docs/workflow/flow-config.json`, all non-blocking:
 
   ```json
   "checks": [
@@ -283,7 +283,7 @@ The image check in Step 2 was run on `pgvector/pgvector:1.0.0-pg19` in a tempora
 
   Run `bash docs/workflow/preflight.sh` → exit 0 with three passing checks.
 
-- [ ] **Step 9 — Commit.** Stage only the files listed above. `feat(core): add project skeleton with Postgres 19, migrations and CI`
+- [x] **Step 9 — Commit.** (DONE 2026-12-28 — PR #2, commit `e734490`. One commit.) Stage only the files listed above. `feat(core): add project skeleton with Postgres 19, migrations and CI`
 
 ### Session 2
 
