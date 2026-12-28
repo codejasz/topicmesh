@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,6 +16,8 @@ from topicmesh.ingest.extract import ExtractedPage
 from topicmesh.ingest.service import register_site, store_extracted
 
 Stratum = Literal["gsc", "inflection", "paraphrase", "benchmark"]
+# The form register_site stores. Another spelling would match no page and score 0 silently.
+SiteRoot = Annotated[str, Field(pattern=r"^https?://[^/\sA-Z]+/$")]
 
 
 class Row(BaseModel):
@@ -30,7 +32,7 @@ class CorpusSection(Row):
 
 class CorpusPage(Row):
     url: str
-    site: str
+    site: SiteRoot
     title: str | None
     fetched_at: date
     sections: tuple[CorpusSection, ...]
@@ -45,7 +47,7 @@ class GoldenQuery(Row):
     id: str
     query: str
     stratum: Stratum
-    site: str
+    site: SiteRoot
     grades: dict[str, Grade]
     provenance: str
     graded_at: date

@@ -82,3 +82,10 @@ def test_search_console_metrics_are_rejected() -> None:
     line = (FIXTURES / "retrieval" / "queries.jsonl").read_text(encoding="utf-8").splitlines()[0]
     with pytest.raises(ValidationError, match="clicks"):
         GoldenQuery.model_validate(json.loads(line) | {"clicks": 12})
+
+
+@pytest.mark.parametrize("site", ["https://stolarnia.test", "https://Stolarnia.test/"])
+def test_site_in_another_spelling_is_rejected(site: str) -> None:
+    line = (FIXTURES / "retrieval" / "queries.jsonl").read_text(encoding="utf-8").splitlines()[0]
+    with pytest.raises(ValidationError, match="site"):
+        GoldenQuery.model_validate(json.loads(line) | {"site": site})
