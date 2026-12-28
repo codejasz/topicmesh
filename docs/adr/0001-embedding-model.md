@@ -25,7 +25,7 @@ Checked at the source on 2026-12-28.
 | Polish judgements | CC BY-SA 4.0 | dataset card |
 | **Polish corpus and queries** | **not stated** | neither the dataset card nor the [paper](https://arxiv.org/abs/2305.19840) names one |
 
-The original licences permit use and adaptation with attribution. The translators published the Polish text as a public benchmark, but did not attach a licence to it. This is a gap, not a permission. Using the task despite it is a proposal until the maintainer accepts it in the pull request.
+The original licences permit use and adaptation with attribution. The translators published the Polish text as a public benchmark, but did not attach a licence to it. This is a gap, not a permission. The maintainer accepted using the task despite it on 2026-12-28, under the conditions below.
 
 Consequences:
 
