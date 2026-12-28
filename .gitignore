@@ -224,3 +224,7 @@ __marimo__/
 
 # topicmesh: private eval data, never committed
 evals/private/
+
+# topicmesh: benchmark downloads and eval outputs
+evals/.cache/
+evals/outputs/
