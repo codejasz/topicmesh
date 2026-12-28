@@ -1,6 +1,8 @@
 import structlog
 from fastapi import FastAPI
 
+from topicmesh.api import sites
+
 
 def configure_logging() -> None:
     structlog.configure(
@@ -17,6 +19,7 @@ def configure_logging() -> None:
 def create_app() -> FastAPI:
     configure_logging()
     app = FastAPI(title="topicmesh")
+    app.include_router(sites.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

@@ -289,7 +289,7 @@ The image check in Step 2 was run on `pgvector/pgvector:1.0.0-pg19` in a tempora
 
 ## Task 2: Ingest pipeline
 
-**Status:** TODO · **Estimate:** 9 h · **Depends on:** T1 · **Branch:** `feature/tm-002-ingest`
+**Status:** DONE 2026-12-28 (PR #3, commits `8b984ca`, `ea493f3`, `91e6b2b`, `f7ef1e2`; quality and compose jobs green; merge pending) · **Estimate:** 9 h · **Depends on:** T1 · **Branch:** `feature/tm-002-ingest`
 
 Turns a sitemap into documents and heading-based chunks with indexability metadata and in-body links. Boilerplate flags and link context come from here, so extraction errors surface later as bad suggestions.
 
@@ -305,11 +305,11 @@ Turns a sitemap into documents and heading-based chunks with indexability metada
 - Chunks carry heading path; nav, footer and repeated CTA chunks are flagged as boilerplate on fixture pages
 - `canonical` and `meta robots` stored per document
 
-- [ ] **Step 1 — Schema.** Tables: `sites` (root URL, role `own`/`competitor`), `documents` (URL, final URL, status, title, meta description, canonical, indexable flag, content hash, fetched-at; unique on site + URL), `chunks` (document, ordinal, heading path, text, token count, content hash, boilerplate flag), `links` (source document, target URL, anchor, paragraph, in-body flag). Commit: `feat(ingest): add site, document, chunk and link tables`
+- [x] **Step 1 — Schema.** (DONE 2026-12-28 — PR #3, commit `8b984ca`. Also stores the raw `meta_robots`. Upgrade, downgrade and `alembic check` pass.) Tables: `sites` (root URL, role `own`/`competitor`), `documents` (URL, final URL, status, title, meta description, canonical, indexable flag, content hash, fetched-at; unique on site + URL), `chunks` (document, ordinal, heading path, text, token count, content hash, boilerplate flag), `links` (source document, target URL, anchor, paragraph, in-body flag). Commit: `feat(ingest): add site, document, chunk and link tables`
 
-- [ ] **Step 2 — Extraction ADR.** Compare a main-content extractor with targeted selectors on a few real pages of each own site. Score three things: body text kept, navigation and CTA removed, links kept with their paragraph. Record the choice in ADR 0004. Commit: `docs(adr): record content extraction choice`
+- [x] **Step 2 — Extraction ADR.** (DONE 2026-12-28 — PR #3, commit `ea493f3`. Semantic selectors chosen over trafilatura; compared on 41 pages of two own sites.) Compare a main-content extractor with targeted selectors on a few real pages of each own site. Score three things: body text kept, navigation and CTA removed, links kept with their paragraph. Record the choice in ADR 0004. Commit: `docs(adr): record content extraction choice`
 
-- [ ] **Step 3 — Failing tests.**
+- [x] **Step 3 — Failing tests.** (DONE 2026-12-28 — PR #3, commit `91e6b2b`. `ingest_site` takes a registered site and settings; the tests wrap it to keep the call shown here.)
 
   ```python
   # tests/ingest/test_chunk.py
@@ -358,15 +358,15 @@ Turns a sitemap into documents and heading-based chunks with indexability metada
 
   Serve the fixture site through an httpx mock transport. Also test sitemap index files, a missing sitemap, redirects, a 404, a removed chunk, and `noindex` plus canonical storage.
 
-- [ ] **Step 4 — Verify failure.** `uv run pytest tests/ingest` → import errors.
+- [x] **Step 4 — Verify failure.** (DONE 2026-12-28 — PR #3, commit `91e6b2b`. Failed on the missing `topicmesh.ingest` module.) `uv run pytest tests/ingest` → import errors.
 
-- [ ] **Step 5 — Implement.** Discovery and `robots.txt`, bounded async fetching with a rate limit and a fixed generic User-Agent, extraction, chunking, hashing, boilerplate flagging as a site-wide pass after all pages are stored. The token counter is injected because the embedding model is not chosen until T5; until then use one documented default tokenizer.
+- [x] **Step 5 — Implement.** (DONE 2026-12-28 — PR #3, commit `91e6b2b`. Repeated sections are detected before chunking and never merged. `f7ef1e2` rejects sitemaps that declare a DTD.) Discovery and `robots.txt`, bounded async fetching with a rate limit and a fixed generic User-Agent, extraction, chunking, hashing, boilerplate flagging as a site-wide pass after all pages are stored. The token counter is injected because the embedding model is not chosen until T5; until then use one documented default tokenizer.
 
-- [ ] **Step 6 — Entry points.** `topicmesh ingest <site> --role own|competitor` and `POST /sites/{id}/ingest`, both calling `ingest.service`.
+- [x] **Step 6 — Entry points.** (DONE 2026-12-28 — PR #3, commit `91e6b2b`. Both were run against the local database.) `topicmesh ingest <site> --role own|competitor` and `POST /sites/{id}/ingest`, both calling `ingest.service`.
 
-- [ ] **Step 7 — Verify on real pages.** Ingest one own site twice. Check ten chunks by eye for navigation leakage and cut headings. The second run must report zero changed chunks.
+- [x] **Step 7 — Verify on real pages.** (DONE 2026-12-28 — PR #3, commit `91e6b2b`. Two own sites, 16 and 25 pages: 119 and 245 chunks, zero changed on repeated runs; 14 random chunks read by eye.) Ingest one own site twice. Check ten chunks by eye for navigation leakage and cut headings. The second run must report zero changed chunks.
 
-- [ ] **Step 8 — Quality gate and commit.** `feat(ingest): add idempotent sitemap ingest with heading-based chunks`
+- [x] **Step 8 — Quality gate and commit.** (DONE 2026-12-28 — PR #3, commit `91e6b2b`. 38 tests pass at `f7ef1e2`; Ruff and mypy are clean.) `feat(ingest): add idempotent sitemap ingest with heading-based chunks`
 
 ### Session 3
 
