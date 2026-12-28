@@ -25,7 +25,7 @@ jobs:
           POSTGRES_DB: topicmesh
         ports: ["5433:5432"]
         options: >-
-          --health-cmd "pg_isready -U topicmesh"
+          --health-cmd "pg_isready -h 127.0.0.1 -U topicmesh"
           --health-interval 2s
           --health-retries 30
     steps:
