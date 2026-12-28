@@ -69,6 +69,7 @@ The spec leaves these gaps. Each has a default so that no session stalls on it.
 | P7 | The spec names SQLAlchemy 2.0 and `claude-opus-5-5`; newer releases exist. | Decided by Adrian on 2026-12-27: SQLAlchemy 2.1 and `claude-opus-5-6`. T1 updates the version in `CLAUDE.md`. |
 | P8 | The spec has all relevance graded by hand on a 0/1/2 scale. | Relevance is graded with **UMBRELA**, the open-source version of Bing's relevance assessor, and validated by Adrian on a blind sample. Its 0–3 scale is used unchanged; a page counts as relevant from grade 2. Details in [Relevance grading protocol](#relevance-grading-protocol). |
 | P9 | The spec does not say how a new environment gets its schema, or that the image is tested. | Compose runs migrations in a one-shot `migrate` service, and CI builds the image and checks `/health` through compose. |
+| P10 | T3 part A needs a frozen corpus and a baseline for the runner and the gate, but both are created in part B. | Part A gates on a small synthetic corpus in `tests/evals/fixtures/`. Part B commits the real corpus and baseline and removes `--dataset` and `--baseline` from `evals.yml`. |
 
 ## File Structure
 
@@ -289,7 +290,7 @@ The image check in Step 2 was run on `pgvector/pgvector:1.0.0-pg19` in a tempora
 
 ## Task 2: Ingest pipeline
 
-**Status:** DONE 2026-12-28 (PR #3, commits `8b984ca`, `ea493f3`, `91e6b2b`, `f7ef1e2`; quality and compose jobs green; merge pending) · **Estimate:** 9 h · **Depends on:** T1 · **Branch:** `feature/tm-002-ingest`
+**Status:** DONE 2026-12-28 (PR #3, commits `8b984ca`, `ea493f3`, `91e6b2b`, `f7ef1e2`; quality and compose jobs green; merged as `2c4e3ff`) · **Estimate:** 9 h · **Depends on:** T1 · **Branch:** `feature/tm-002-ingest`
 
 Turns a sitemap into documents and heading-based chunks with indexability metadata and in-body links. Boilerplate flags and link context come from here, so extraction errors surface later as bad suggestions.
 
@@ -372,7 +373,7 @@ Turns a sitemap into documents and heading-based chunks with indexability metada
 
 ## Task 3: Eval harness and golden sets
 
-**Status:** TODO · **Estimate:** 15 h (part A ≈ 6 h, part B ≈ 9 h) · **Depends on:** T2 · **Branches:** `feature/tm-003-eval-harness`, `feature/tm-003-golden-sets`
+**Status:** WIP — part A done 2026-12-28 (PR #5), part B TODO · **Estimate:** 15 h (part A ≈ 6 h, part B ≈ 9 h) · **Depends on:** T2 · **Branches:** `feature/tm-003-eval-harness`, `feature/tm-003-golden-sets`
 
 The measuring instrument for every later decision. Built before the retrievers so the labels cannot be shaped by a preferred system.
 
@@ -392,9 +393,9 @@ The measuring instrument for every later decision. Built before the retrievers s
 
 ### Part A — harness (S3)
 
-- [ ] **Step 1 — Ignore private data first.** Add `evals/private/` to `.gitignore` and confirm with `git check-ignore evals/private/x` before any export touches the disk. Commit: `chore(evals): ignore private eval data`
+- [x] **Step 1 — Ignore private data first.** (DONE 2026-12-28 — PR #5, commit `2ff8254`. `evals/private/` was already ignored since `e734490`; benchmark downloads and eval outputs added.) Add `evals/private/` to `.gitignore` and confirm with `git check-ignore evals/private/x` before any export touches the disk. Commit: `chore(evals): ignore private eval data`
 
-- [ ] **Step 2 — Failing tests.**
+- [x] **Step 2 — Failing tests.** (DONE 2026-12-28 — PR #5, commit `f655e40`. Tests written first; they failed on the missing modules.)
 
   ```python
   # tests/evals/test_metrics.py
@@ -459,15 +460,15 @@ The measuring instrument for every later decision. Built before the retrievers s
       assert check_regression(baseline, {"recall@5": 0.75}, n_queries=60) == ["recall@5"]
   ```
 
-- [ ] **Step 3 — Verify failure, implement, verify pass.** `uv run pytest tests/evals`. Decide and document how recall treats a query with no relevant page: such queries are excluded from recall and listed in the report.
+- [x] **Step 3 — Verify failure, implement, verify pass.** (DONE 2026-12-28 — PR #5, commit `f655e40`. Queries without a relevant page are left out of every metric, not only recall, so all metrics share one N; the report lists them.) `uv run pytest tests/evals`. Decide and document how recall treats a query with no relevant page: such queries are excluded from recall and listed in the report.
 
-- [ ] **Step 4 — Runner.** `uv run python -m evals.run --suite retrieval` loads the frozen corpus into the test database, runs a system, and prints each metric per stratum with N, the CI and the per-query diff. Include the term-overlap ranker (P1, P2).
+- [x] **Step 4 — Runner.** (DONE 2026-12-28 — PR #5, commit `f655e40`. Runs on the synthetic corpus from P10; the baseline comparison prints the per-query diff.) `uv run python -m evals.run --suite retrieval` loads the frozen corpus into the test database, runs a system, and prints each metric per stratum with N, the CI and the per-query diff. Include the term-overlap ranker (P1, P2).
 
-- [ ] **Step 5 — CI gate.** `evals.yml` runs the retrieval suite on PRs with no API secrets in its environment. Prove the gate: push a commit that reverses the ranking on a throwaway branch, confirm that CI fails, and link the failed run in the PR.
+- [x] **Step 5 — CI gate.** (DONE 2026-12-28 — PR #5, commit `f655e40`. PR #4 reversed every ranking and its [Evals run](https://github.com/codejasz/topicmesh/actions/runs/52402105759) failed; PR #4 is closed.) `evals.yml` runs the retrieval suite on PRs with no API secrets in its environment. Prove the gate: push a commit that reverses the ranking on a throwaway branch, confirm that CI fails, and link the failed run in the PR.
 
-- [ ] **Step 6 — Public benchmark (P3).** Choose one small PIRB / BEIR-PL task. Read its licence at the source, and record the licence, URL and date in ADR 0001. Add an on-demand loader that downloads to an ignored directory. If no licence permits the use, stop and report it.
+- [x] **Step 6 — Public benchmark (P3).** (DONE 2026-12-28 — PR #5, commit `0171410`. SciFact-PL. The Polish corpus states no licence; Adrian accepted the gap on 2026-12-28, recorded in `9030c7e`.) Choose one small PIRB / BEIR-PL task. Read its licence at the source, and record the licence, URL and date in ADR 0001. Add an on-demand loader that downloads to an ignored directory. If no licence permits the use, stop and report it.
 
-- [ ] **Step 7 — Quality gate and commit.** `feat(evals): add retrieval harness with confidence intervals and CI gate`
+- [x] **Step 7 — Quality gate and commit.** (DONE 2026-12-28 — PR #5, commit `f655e40`. Review found one bug, fixed in `72b7f9b`; 62 tests pass.) `feat(evals): add retrieval harness with confidence intervals and CI gate`
 
 ### Session 4
 
@@ -504,7 +505,7 @@ Rules:
 - [ ] **Step 4 — Link holdout.** Build in-body links from the `links` table, excluding navigation, CTA and listing targets. Test that the masked query does not contain the anchor text and that the hidden link is absent from the evaluation link graph.
 - [ ] **Step 5 — Dataset validation test.** Assert schema, unique ids, stratum sizes, that every graded path exists in the corpus, and that no row has click, impression or position fields.
 - [ ] **Step 6 — Review.** A fresh subagent sees only the data and the claims. Then a human spot check. Record both in the PR.
-- [ ] **Step 7 — Baseline and commit.** Commit `evals/baselines/retrieval.json`. `test(evals): add graded Polish golden set and link holdout`
+- [ ] **Step 7 — Baseline and commit.** Commit `evals/baselines/retrieval.json` and point `evals.yml` at it (P10). `test(evals): add graded Polish golden set and link holdout`
 
 A stratum below 15 queries is reported as underpowered, not merged.
 
@@ -1014,7 +1015,7 @@ Puts topicmesh to work in the SEO dashboard and the content-writing skill. All c
 | Question | Decided in |
 |---|---|
 | Embedding model | T5 |
-| Public benchmark task | T3 part A |
+| Public benchmark task | decided: SciFact-PL, ADR 0001 |
 | Lexical configuration (a)–(d) | T4 |
 | Tracing backend | T9 |
 | Search Console source | T12 part A |
