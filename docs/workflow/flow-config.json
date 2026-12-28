@@ -12,7 +12,11 @@
     "retro": "{date}-{slug}-s{n}-retro.md"
   },
   "preflight": {
-    "checks": []
+    "checks": [
+      { "name": "ruff", "cmd": "uv run ruff check", "blocking": false },
+      { "name": "mypy", "cmd": "uv run mypy", "blocking": false },
+      { "name": "pytest", "cmd": "uv run pytest", "blocking": false, "timeout": 180 }
+    ]
   },
   "git": {
     "branchPrefix": "feature/",

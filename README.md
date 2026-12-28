@@ -15,7 +15,7 @@ Built with Polish in mind, where seven grammatical cases make exact-match compar
 
 ## Planned stack
 
-Python · FastAPI · Pydantic · SQLAlchemy 2.0 + Alembic · PostgreSQL + pgvector (hybrid dense + full-text retrieval) · Claude API (structured outputs) · MCP server · OpenTelemetry tracing · pytest + eval suite in CI
+Python · FastAPI · Pydantic · SQLAlchemy 2.1 + Alembic · PostgreSQL + pgvector (hybrid dense + full-text retrieval) · Claude API (structured outputs) · MCP server · OpenTelemetry tracing · pytest + eval suite in CI
 
 ## License
 

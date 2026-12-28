@@ -17,7 +17,7 @@ Semantic SEO service: hybrid retrieval over site content, competitor pages and S
 ## Stack and conventions
 
 - Python, version pinned in `.python-version`; `uv` for dependencies and running tools; `src/` layout.
-- FastAPI, Pydantic v2 (`pydantic-settings` for config), SQLAlchemy 2.0 async + Alembic, PostgreSQL + pgvector.
+- FastAPI, Pydantic v2 (`pydantic-settings` for config), SQLAlchemy 2.1 async + Alembic, PostgreSQL + pgvector.
 - Tests: pytest against a real Postgres — no SQLite stand-in for SQL or vector queries.
 - Quality gates: Ruff (lint + format) and mypy in strict mode, enforced in CI.
 - Claude only through the official `anthropic` SDK; structured outputs via `messages.parse` / `output_config.format`; model and effort set explicitly in config.
