@@ -70,7 +70,7 @@ async def evaluate(dataset: Dataset, system: str, rank: Ranker) -> Report:
             skipped.append(query.id)
             continue
         urls = await rank(query.site, query.query)
-        ranking = dedupe_to_pages(page_path(url) for url in urls)
+        ranking = dedupe_to_pages(page_path(url) for url in urls)[::-1]
         ungraded += sum(page not in grades for page in ranking[:5])
         per_query[query.id] = {name: metric(ranking, grades) for name, metric in METRICS.items()}
     if not per_query:
